@@ -91,6 +91,13 @@ improves documentation, validation and completion together.
 The clean-example test is the important one: it fails if a new rule becomes
 noisy on a realistic file.
 
+Two more checks were run by hand against QNX's own documentation examples: the
+Honeycomb LX2 buildfile from *Buildfile structure and contents* (0 errors, 2
+warnings — both true for the excerpt, because `pipe` and `devc-serpl011` are
+listed further down in the full file) and the bootfile from *The bootstrap
+file*. Nothing in either example is copied into this repository; the point was
+to see whether the rules hold on text the vendor wrote.
+
 ## Extending
 
 A new rule is three steps:
