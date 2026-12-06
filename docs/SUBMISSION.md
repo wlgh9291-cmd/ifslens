@@ -11,8 +11,9 @@ Working notes for the Devpost submission. Deadlines are in KST.
 | Category | **Developer Tooling & Host Tools** |
 | Project | IFS Lens — static analysis, image budget and editor support for QNX 8.0 `mkifs` build files |
 | Repo | `https://github.com/wlgh9291-cmd/ifslens` (public, MIT, About section) |
-| Codelab | `docs/codelab.md` (also to be published as a page; the submission form has a codelab URL field for the Best Codelab bonus) |
-| Video | < 3 min, YouTube public, no third-party music or trademarks beyond the project's own screens |
+| Codelab | `docs/codelab.md`, published at `https://wlgh9291-cmd.github.io/ifslens/codelab.html` (the submission form has a codelab URL field for the Best Codelab bonus) |
+| Demo site | `https://wlgh9291-cmd.github.io/ifslens/` — landing page, codelab, and both reports (`demo/qemu-aarch64-report.html`, `demo/broken-report.html`), all 200 OK |
+| Video | `out/ifslens-demo.mp4` — 2:22, 1920×1080, 24 fps, −14.7 LUFS / −1.3 dBTP, English captions, synthesised soundtrack (no third-party music). YouTube upload still needs the owner's approval. |
 
 ## Why this category
 
@@ -92,13 +93,13 @@ No personal information appears on screen: repository, terminal, editor, report.
 
 ## Checklist before submitting
 
-- [ ] repo public, MIT `LICENSE` at the root, license visible in the About section
-- [ ] `README.md` first screen states what it is and shows real output
-- [ ] `examples/qemu-aarch64.build` lints clean; `examples/broken.build` lints with errors
-- [ ] CI green on Linux, macOS, Windows (3.9, 3.12, 3.13)
-- [ ] all 58 tests pass from a fresh clone
-- [ ] codelab page published and its URL in the submission form
-- [ ] video under 3:00, public on YouTube, no music, no personal data
+- [x] repo public, MIT `LICENSE` at the root, license visible in the About section
+- [x] `README.md` first screen states what it is and shows real output
+- [x] `examples/qemu-aarch64.build` lints clean; `examples/broken.build` lints with errors
+- [x] CI green on Linux, macOS, Windows (3.9, 3.12, 3.13) — ubuntu-22.04 for the 3.9 job
+- [x] all 58 tests pass from a fresh clone
+- [x] codelab page published and its URL goes in the submission form
+- [ ] video under 3:00 (`out/ifslens-demo.mp4` is cut and checked; upload to YouTube public is waiting on the owner)
 - [ ] description mentions the QNX files that make the connection verifiable
 - [ ] category: Developer Tooling & Host Tools
 - [ ] no name, job, workplace, phone, or address in repo, video, or description
@@ -109,7 +110,8 @@ No personal information appears on screen: repository, terminal, editor, report.
 | Date (KST) | Work |
 | --- | --- |
 | 12-06 (done) | register; parser, spec, 40 rules, budget, reports, LSP, 58 tests, docs |
-| 12-07 | publish repo; CI green; publish codelab page; screenshots of editor and report |
+| 12-06 (done) | repo public; CI green; codelab page and both reports on GitHub Pages; demo video cut and checked |
+| 12-07 | upload the video (unlisted first), dry-run the submission form |
 | 12-08 → 12-10 | polish: on real QNX build files (public BSPs) fix false positives; add a `--watch` mode if time |
 | 12-11 → 12-12 | record and edit the video; upload unlisted, then public |
 | 12-13 | full dry run of the submission form; check links from a logged-out browser |
