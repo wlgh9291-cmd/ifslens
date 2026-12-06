@@ -203,7 +203,30 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _utf8_console() -> None:
+    """The report uses em dashes and arrows; legacy Windows code pages cannot encode them.
+
+    A cp1252 console raises UnicodeEncodeError in the middle of the report, which leaves a
+    Windows user with a traceback or with no output at all. Switch the console streams to
+    UTF-8 when they are not already, and leave captures and files untouched.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        name = (getattr(stream, "encoding", "") or "").lower().replace("-", "")
+        if name in ("utf8", "cp65001"):
+            continue
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            pass
+
+
 def main(argv: Optional[list[str]] = None) -> int:
+    given = sys.argv[1:] if argv is None else list(argv)
+    if given[:1] != ["lsp"]:
+        _utf8_console()
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "command", None):

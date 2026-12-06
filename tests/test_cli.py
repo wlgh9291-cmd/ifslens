@@ -15,6 +15,7 @@ def run(*args):
         cwd=ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
     )
 
 
@@ -47,6 +48,21 @@ class CliTests(unittest.TestCase):
         self.assertTrue(any(r["ruleId"] == "SCR001" for r in run_data["results"]))
         region = run_data["results"][0]["locations"][0]["physicalLocation"]["region"]
         self.assertGreaterEqual(region["startLine"], 1)
+
+    def test_legacy_console_encoding(self):
+        """A cp1252 console used to lose the whole report: em dashes and arrows do not encode."""
+        env = dict(os.environ, PYTHONIOENCODING="cp1252")
+        result = subprocess.run(
+            [sys.executable, "-m", "ifslens", "lint", os.path.join(EXAMPLES, "broken.build"), "--no-color"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=env,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("BOOT003", result.stdout)
+        self.assertNotIn("UnicodeEncodeError", result.stderr)
 
     def test_directory_expansion(self):
         result = run("lint", EXAMPLES, "--no-color")
