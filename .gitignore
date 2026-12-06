@@ -10,3 +10,6 @@ venv/
 /report-demo.html
 /ifslens.sarif
 /broken.json
+
+# rendered demo output (video and QC stills)
+out/
