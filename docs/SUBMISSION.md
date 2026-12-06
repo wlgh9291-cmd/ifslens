@@ -32,7 +32,7 @@ any platform other than QNX.
 
 | Criterion | Evidence to show |
 | --- | --- |
-| Technological implementation | a real parser (not regexes) with source spans; 40 rules; LSP server; SARIF; 55 tests including a live LSP session; no runtime dependencies |
+| Technological implementation | a real parser (not regexes) with source spans; 40 rules; LSP server; SARIF; 57 tests including a live LSP session; no runtime dependencies |
 | Design | one coherent product: `lint` for CI, `map` for the bring-up ticket, `lsp` for the editor, `explain` for learning; HTML report is a finished artifact, not a debug dump |
 | Potential impact | BSP authors, porters, automotive integrators, students on QNX Everywhere; the failure modes it removes are the ones that cost board time, not typing time |
 | Innovation & AI creativity | a natively QNX-shaped tool: it encodes the product's own semantics (bootfile order, script tokenizer, IFS address space) instead of a generic linter configuration |
@@ -96,7 +96,7 @@ No personal information appears on screen: repository, terminal, editor, report.
 - [ ] `README.md` first screen states what it is and shows real output
 - [ ] `examples/qemu-aarch64.build` lints clean; `examples/broken.build` lints with errors
 - [ ] CI green on Linux, macOS, Windows (3.9, 3.12, 3.13)
-- [ ] all 55 tests pass from a fresh clone
+- [ ] all 57 tests pass from a fresh clone
 - [ ] codelab page published and its URL in the submission form
 - [ ] video under 3:00, public on YouTube, no music, no personal data
 - [ ] description mentions the QNX files that make the connection verifiable
@@ -108,7 +108,7 @@ No personal information appears on screen: repository, terminal, editor, report.
 
 | Date (KST) | Work |
 | --- | --- |
-| 12-06 (done) | register; parser, spec, 40 rules, budget, reports, LSP, 55 tests, docs |
+| 12-06 (done) | register; parser, spec, 40 rules, budget, reports, LSP, 57 tests, docs |
 | 12-07 | publish repo; CI green; publish codelab page; screenshots of editor and report |
 | 12-08 → 12-10 | polish: on real QNX build files (public BSPs) fix false positives; add a `--watch` mode if time |
 | 12-11 → 12-12 | record and edit the video; upload unlisted, then public |

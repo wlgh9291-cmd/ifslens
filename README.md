@@ -168,7 +168,7 @@ ifslens/
   report/        terminal, JSON, SARIF 2.1.0, self-contained HTML
   lsp/           stdio language server (diagnostics, hover, completion)
 examples/        a clean QEMU aarch64 image, a deliberately broken one, sample sizes
-tests/           55 tests: parser, every rule family, budget, CLI, SARIF, LSP session
+tests/           57 tests: parser, every rule family, budget, CLI, SARIF, LSP session
 docs/            rule reference, codelab, editor setup, design notes
 ```
 

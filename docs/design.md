@@ -77,7 +77,7 @@ improves documentation, validation and completion together.
 
 ## Testing
 
-55 tests, all standard-library `unittest`:
+57 tests, all standard-library `unittest`:
 
 * parser: carried attributes, per-file attributes, inline bodies, CRLF, escapes,
   quoted values with spaces, comment spacing;
