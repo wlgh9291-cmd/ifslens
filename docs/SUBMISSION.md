@@ -1,5 +1,21 @@
 # Submission plan — QNX Global Hackathon 2026
 
+## Submitted
+
+| Item | Value |
+| --- | --- |
+| State | Submitted 2026-12-06 (Devpost shows `Submitted`, 5/5 steps) |
+| Public project page | `https://devpost.com/software/ifs-lens` |
+| Demo video (public YouTube) | `https://youtu.be/k5JhO_L7v58` — @simplelifekkk, 2:23, checks clean |
+| Category | Developer Tooling & Host Tools |
+| Story | `docs/devpost-story.md` (pasted into the Devpost "About" field) |
+| Evidence | `out/devpost/` — public page, submitted screen, YouTube published + public list, report screenshots |
+| Deadline | 2026-12-16 04:00 KST; editing stays open until then |
+| Winners | judging 2027-01-15 → 01-29, announced around 2027-02-04 |
+
+Note: this git checkout is under `projects/qnx-hackathon`, so repo-relative paths above
+are `out/…` and `docs/…` inside it.
+
 Working notes for the Devpost submission. Deadlines are in KST.
 
 | Item | Value |
@@ -99,11 +115,12 @@ No personal information appears on screen: repository, terminal, editor, report.
 - [x] CI green on Linux, macOS, Windows (3.9, 3.12, 3.13) — ubuntu-22.04 for the 3.9 job
 - [x] all 58 tests pass from a fresh clone
 - [x] codelab page published and its URL goes in the submission form
-- [ ] video under 3:00 (`out/ifslens-demo.mp4` is cut and checked; upload to YouTube public is waiting on the owner)
-- [ ] description mentions the QNX files that make the connection verifiable
-- [ ] category: Developer Tooling & Host Tools
-- [ ] no name, job, workplace, phone, or address in repo, video, or description
-- [ ] submission saved before 2026-12-16 04:00 KST, then re-opened to confirm
+- [x] video under 3:00, uploaded public to @simplelifekkk, YouTube checks clean
+- [x] description mentions the QNX files that make the connection verifiable
+- [x] category: Developer Tooling & Host Tools
+- [x] no name, job, workplace, phone, or address in repo, video, or description
+- [x] submission saved before 2026-12-16 04:00 KST, then re-opened to confirm
+- [x] LICENSE trimmed to the MIT text alone so GitHub reports "MIT license" in About
 
 ## Schedule
 
