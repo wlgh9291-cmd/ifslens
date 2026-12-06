@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Codelab — IFS Lens</title>
+<style>
+:root {
+  --bg:#fbfaf7; --ink:#1f2421; --muted:#6b7280; --line:#e3ded2; --card:#ffffff;
+  --accent:#c8322b; --code:#f3efe6;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+  line-height:1.65; -webkit-font-smoothing:antialiased; }
+.wrap { max-width:860px; margin:0 auto; padding:40px 24px 96px; }
+a { color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(200,50,43,.28); }
+a:hover { border-bottom-color:var(--accent); }
+.topbar { display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+  border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:34px; }
+.topbar .brand { font-weight:700; letter-spacing:-.01em; }
+.topbar .brand span { color:var(--accent); }
+.topbar nav a { margin-left:18px; font-size:14px; color:var(--muted); border-bottom:none; }
+.topbar nav a:hover { color:var(--ink); }
+h1 { font-size:34px; line-height:1.25; letter-spacing:-.02em; margin:0 0 22px; }
+h2 { font-size:23px; letter-spacing:-.015em; margin:46px 0 12px; padding-top:10px; }
+h3 { font-size:18px; margin:30px 0 8px; }
+p { margin:0 0 15px; }
+hr { border:0; border-top:1px solid var(--line); margin:38px 0; }
+pre { background:#12161c; color:#d7dde5; padding:18px 20px; border-radius:10px; overflow-x:auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:13.5px;
+  line-height:1.55; margin:0 0 18px; }
+pre code { background:none; color:inherit; padding:0; font-size:inherit; }
+code { background:var(--code); padding:1.5px 5px; border-radius:4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.9em; }
+table { width:100%; border-collapse:collapse; margin:0 0 20px; font-size:14.5px; }
+th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-weight:600; font-size:13px; text-transform:uppercase; letter-spacing:.04em; }
+blockquote { margin:0 0 18px; padding:2px 0 2px 18px; border-left:3px solid var(--line); color:var(--muted); }
+ul, ol { margin:0 0 18px; padding-left:22px; }
+li { margin:0 0 7px; }
+footer { margin-top:64px; padding-top:18px; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="topbar">
+  <div class="brand">IFS <span>Lens</span></div>
+  <nav><a href="./index.html">Overview</a><a href="./codelab.html">Codelab</a><a href="https://github.com/wlgh9291-cmd/ifslens">GitHub</a></nav>
+</header>
+<main>
+<h1>Codelab: from a broken QNX 8.0 build file to a clean image, in 15 minutes</h1>
+<p>You will take a build file that "looks fine" and would fail on a board, find out
+exactly why with IFS Lens, and end with a file that passes every check. Then you
+will see the image budget as a picture and put the same check in CI.</p>
+<p><strong>You need:</strong> Python 3.9 or newer. No QNX license, no target hardware, no
+account. If you do have QNX SDP 8.0 and QEMU installed, the last step shows how
+to build and boot the result — but the tutorial does not depend on it.</p>
+<hr>
+<h2>Step 0 — Get the tool (2 minutes)</h2>
+<pre><code class="language-bash">git clone https://github.com/wlgh9291-cmd/ifslens
+cd ifslens
+python3 -m pip install -e .
+</code></pre>
+<p>Check it:</p>
+<pre><code class="language-bash">ifslens --version
+# ifslens 0.1.0
+</code></pre>
+<hr>
+<h2>Step 1 — Look at a build file the way mkifs sees it (2 minutes)</h2>
+<p>Create a directory for the exercise and copy the starting file:</p>
+<pre><code class="language-bash">mkdir -p ~/qnx-lab &amp;&amp; cd ~/qnx-lab
+cp &lt;path-to-ifslens&gt;/docs/codelab/hello.build .
+</code></pre>
+<p><code>hello.build</code> is a first image for QEMU's aarch64 <code>virt</code> machine. It has four
+mistakes. Run the analyzer:</p>
+<pre><code class="language-bash">ifslens lint hello.build
+</code></pre>
+<pre><code>hello.build  5 error(s), 1 warning(s), 0 note(s)
+  x     6:2  BOOT007  multiboot.boot does not support aarch64le (only x86_64)
+  x     7:1  BOOT003  The first bootfile executable is 'procnto-smp-instr', not startup-*
+  x     8:1  BOOT005  procnto is followed by 'startup-qemu-aarch64le' in the bootfile
+  !    14:5  SCR002   'ls' is not in the image, so this line cannot run
+  x    14:19  SCR001   Boot scripts do not support pipes
+  x    18:1  BLD002   3 separate attribute groups on one entry: mkifs only applies
+                      the first bracket, so the rest are read as part of the file name
+</code></pre>
+<p>Six findings, each pointing at a line and each quoting the part of the QNX
+documentation it comes from. Take them in order.</p>
+<hr>
+<h2>Step 2 — Fix the bootfile (3 minutes)</h2>
+<p>The bootfile is the <code>[virtual=...]</code> block: the programs the kernel loads before
+any filesystem exists.</p>
+<p><strong>Problem 1 — wrong bootfile for the CPU.</strong> <code>multiboot.boot</code> is an x86_64
+bootfile; an <code>aarch64le</code> image needs <code>elf.boot</code> (or <code>raw.boot</code>, or <code>srec.boot</code>).
+Change:</p>
+<pre><code class="language-diff">-[virtual=aarch64le,multiboot] .boot = {
++[virtual=aarch64le,elf] .boot = {
+</code></pre>
+<p><strong>Problem 2 and 3 — wrong order.</strong> The first executable must be the board's
+<code>startup-*</code> program, and the last must be <code>procnto</code>. Swap them:</p>
+<pre><code class="language-diff"> [virtual=aarch64le,elf] .boot = {
+-    procnto-smp-instr
+     startup-qemu-aarch64le -v
++    procnto-smp-instr
+ }
+</code></pre>
+<p>Why it matters: <code>procnto</code> is the kernel and process manager. It runs the boot
+script after it has initialized, and its <code>PATH</code> and <code>LD_LIBRARY_PATH</code> become the
+image's <code>_CS_PATH</code> and <code>_CS_LIBPATH</code>. Anything listed after it is not part of the
+bootstrap system.</p>
+<p>Run it again:</p>
+<pre><code class="language-bash">ifslens lint hello.build
+</code></pre>
+<pre><code>hello.build  2 error(s), 1 warning(s), 0 note(s)
+  !    14:5  SCR002   'ls' is not in the image, so this line cannot run
+  x    14:19  SCR001   Boot scripts do not support pipes
+  x    18:1  BLD002   3 separate attribute groups on one entry ...
+</code></pre>
+<hr>
+<h2>Step 3 — Fix the boot script (3 minutes)</h2>
+<p>A boot script is not a shell script. mkifs tokenizes it, store only the parsed
+commands in the image, and procnto runs them without a shell. There are no
+pipes, no redirection, no <code>if</code>, no loops, no <code>$(...)</code>, no wildcards.</p>
+<p>Line 14 uses a pipe:</p>
+<pre><code>ls /proc/boot | wc -l
+</code></pre>
+<p>It would not print a count. It would simply not work. Two honest fixes: do the
+counting in a program you ship, or drop the line. For this image, drop it:</p>
+<pre><code class="language-diff">     devc-ser8250 -e -b115200 -c8000000^2,0 &amp;
+     reopen /dev/ser1
+-    ls /proc/boot | wc -l
+     display_msg &quot;hello from QNX&quot;
+</code></pre>
+<p>That also removes the <code>SCR002</code> warning: <code>ls</code> was never in the image, so the line
+could not have run even without the pipe. IFS Lens checks every script command
+against the image's files and against the four commands procnto understands
+itself (<code>display_msg</code>, <code>procmgr_symlink</code>, <code>reopen</code>, <code>waitfor</code>).</p>
+<pre><code class="language-bash">ifslens lint hello.build
+</code></pre>
+<pre><code>hello.build  1 error(s), 0 warning(s), 0 note(s)
+  x    18:1  BLD002   3 separate attribute groups on one entry ...
+</code></pre>
+<hr>
+<h2>Step 4 — Fix the attributes (2 minutes)</h2>
+<p>Line 18 writes three bracket groups on one line:</p>
+<pre><code>[uid=0] [gid=0] [perms=0755] devc-ser8250
+</code></pre>
+<p>mkifs applies the <strong>first</strong> group and reads the rest as the file name. The image
+would get a file called <code>[gid=0]</code>, and <code>devc-ser8250</code> would be missing — a boot
+that starts a serial driver which is not there. Combine the attributes into one
+group:</p>
+<pre><code class="language-diff">-[uid=0] [gid=0] [perms=0755] devc-ser8250
++[uid=0 gid=0 perms=0755] devc-ser8250
+</code></pre>
+<pre><code class="language-bash">ifslens lint hello.build
+</code></pre>
+<pre><code>hello.build  clean
+  estimate: 151 B in 4 entries, 2 unsized  image=0x400000,8m
+
+total: 1 file(s), 0 error(s), 0 warning(s), 0 note(s)
+</code></pre>
+<p>The finished file is also in <code>docs/codelab/hello.fixed.build</code> if you want to
+compare.</p>
+<hr>
+<h2>Step 5 — See the image, not just the errors (3 minutes)</h2>
+<p>Errors are half of the story. The other half is whether the image fits and what
+is inside it. Inline files are sized exactly (their bytes are in the build file);
+host files need a QNX host tree or a size map:</p>
+<pre><code class="language-bash">ifslens map hello.build --sizes &lt;path-to-ifslens&gt;/examples/qemu-aarch64.sizes.json \
+  --out hello.html
+</code></pre>
+<p>Open <code>hello.html</code>. You get:</p>
+<ul>
+<li>the <strong>boot chain</strong>, in order, so a startup program or kernel in the wrong place
+  is visible at a glance;</li>
+<li>the <strong>image budget</strong>: estimated payload against the <code>image=</code> limit, and a
+  proportional map of every entry;</li>
+<li>the <strong>entry table</strong> with target path, source, size, kind, and line;</li>
+<li>the <strong>findings</strong>, each linked to its documentation.</li>
+</ul>
+<p>Now try the budget rule on purpose. In <code>hello.build</code>, set a limit that the image
+cannot meet:</p>
+<pre><code class="language-diff">-[image=0x400000,8m]
++[image=0x400000,1k]
+</code></pre>
+<pre><code class="language-bash">ifslens lint hello.build --sizes &lt;path-to-ifslens&gt;/examples/qemu-aarch64.sizes.json
+</code></pre>
+<pre><code>x    1:1  IMG002  Estimated image 100.4 KiB exceeds maxsize 1.0 KiB
+</code></pre>
+<p>That is the same check mkifs makes, moved from build time to edit time.</p>
+<hr>
+<h2>Step 6 — Keep it caught (2 minutes)</h2>
+<p><strong>In the editor.</strong> <code>ifslens lsp</code> is a language server. With any LSP client, a
+<code>.build</code> file gets diagnostics as you type, hover documentation for every mkifs
+attribute, and completion for attributes, bootfiles and CPU names:</p>
+<pre><code class="language-json">{ &quot;command&quot;: &quot;ifslens&quot;, &quot;args&quot;: [&quot;lsp&quot;], &quot;filetypes&quot;: [&quot;qnx-build&quot;] }
+</code></pre>
+<p><strong>In CI.</strong> Emit SARIF and let GitHub put the findings on the pull request:</p>
+<pre><code class="language-yaml">- run: python -m pip install ifslens
+- run: ifslens lint images/ --format sarif --output ifslens.sarif
+- uses: github/codeql-action/upload-sarif@v3
+  with: { sarif_file: ifslens.sarif }
+</code></pre>
+<hr>
+<h2>Step 7 (optional) — Build it for real</h2>
+<p>With QNX SDP 8.0 (free for non-commercial use through
+<a href="https://qnx.software/en/developers/get-started/qnx-everywhere">QNX Everywhere</a>)
+and QEMU installed:</p>
+<pre><code class="language-bash">source ~/qnx800/qnxsdp-env.sh
+mkifs -v hello.build hello.ifs
+qemu-system-aarch64 -M virt -cpu cortex-a57 -m 1G -kernel hello.ifs \
+  -serial stdio -display none
+</code></pre>
+<p>After the startup banner and the QNX welcome message, the script runs
+<code>devc-ser8250</code>, reopens the console on it, and prints:</p>
+<pre><code>hello from QNX
+</code></pre>
+<p><code>mkifs</code> would also have accepted the broken file in Step 1 — it fails later, or
+not at all, depending on which group and which order it hit. That gap is what
+the codelab closed.</p>
+<hr>
+<h2>What you learned</h2>
+<div class="tablewrap"><table>
+<thead>
+<tr>
+<th>The mistake</th>
+<th>What mkifs does</th>
+<th>The rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>multiboot</code> bootfile on aarch64</td>
+<td>cannot start the target</td>
+<td>BOOT007</td>
+</tr>
+<tr>
+<td>first bootfile line not <code>startup-*</code></td>
+<td>kernel never starts</td>
+<td>BOOT003</td>
+</tr>
+<tr>
+<td><code>procnto</code> not last</td>
+<td>entries after it are not bootstrap</td>
+<td>BOOT005</td>
+</tr>
+<tr>
+<td>pipe in a boot script</td>
+<td>tokenized away; nothing pipes</td>
+<td>SCR001</td>
+</tr>
+<tr>
+<td>command not in the image</td>
+<td>process manager cannot run it</td>
+<td>SCR002</td>
+</tr>
+<tr>
+<td><code>[a] [b] file</code></td>
+<td>only the first group applies</td>
+<td>BLD002</td>
+</tr>
+<tr>
+<td>image larger than <code>maxsize</code></td>
+<td>build fails</td>
+<td>IMG002</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every rule with its documentation link: <a href="rules.md"><code>docs/rules.md</code></a>. To read one
+in the terminal:</p>
+<pre><code class="language-bash">ifslens explain IMG002
+ifslens explain --list
+</code></pre>
+<h2>Where to go next</h2>
+<ul>
+<li>Port an existing BSP build file: run <code>ifslens lint bsp/**/*.build</code> and start
+  with the errors that touch the bootfile.</li>
+<li>Add the tool to a board bring-up checklist; the boot chain and the budget map
+  belong in the bring-up ticket.</li>
+<li>Read the QNX side: <a href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html">mkifs</a>,
+  <a href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.building/topic/buildfiles/nto_script.html">The script file</a>,
+  <a href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.building/topic/buildfiles/buildfile_syntax.html">Buildfile syntax</a>.</li>
+</ul>
+</main>
+<footer>IFS Lens — a static analyzer for QNX 8.0 mkifs build files. MIT licensed.
+QNX is a trademark of BlackBerry Limited; this project is not affiliated with or endorsed by BlackBerry or QNX.</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IFS Lens — static analysis and image budget for QNX 8.0 build files</title>
+<meta name="description" content="IFS Lens reads an mkifs build file the way mkifs reads it, and reports the mistakes that otherwise reach you as a build error or a board that stops during boot.">
+<style>
+:root {
+  --bg:#fbfaf7; --ink:#1f2421; --muted:#6b7280; --line:#e3ded2; --card:#ffffff;
+  --accent:#c8322b; --code:#12161c; --err:#b3261e; --warn:#9a5b00;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+  line-height:1.65; -webkit-font-smoothing:antialiased; }
+.wrap { max-width:980px; margin:0 auto; padding:40px 24px 96px; }
+a { color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(200,50,43,.28); }
+a:hover { border-bottom-color:var(--accent); }
+.topbar { display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+  border-bottom:1px solid var(--line); padding-bottom:14px; margin-bottom:52px; }
+.topbar .brand { font-weight:700; font-size:17px; letter-spacing:-.01em; }
+.topbar .brand span { color:var(--accent); }
+.topbar nav a { margin-left:20px; font-size:14px; color:var(--muted); border-bottom:none; }
+.topbar nav a:hover { color:var(--ink); }
+h1 { font-size:42px; line-height:1.18; letter-spacing:-.025em; margin:0 0 20px; max-width:22ch; }
+.lede { font-size:18px; color:#3d443f; max-width:64ch; margin:0 0 30px; }
+.term { background:var(--code); color:#d7dde5; border-radius:12px; padding:20px 22px; overflow-x:auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12.8px; line-height:1.6;
+  margin:0 0 34px; box-shadow:0 1px 0 rgba(0,0,0,.04), 0 18px 40px -28px rgba(31,36,33,.55); }
+.term .p { color:#7ee787; }
+.term .dim { color:#77808c; }
+.term .e { color:#ff8a80; }
+.term .w { color:#e3b341; }
+.term .h { color:#9ecbff; }
+.term .arrow { color:#8b949e; }
+.cards { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin:0 0 16px; }
+.card { display:block; background:var(--card); border:1px solid var(--line); border-radius:12px;
+  padding:18px 18px 16px; border-bottom:1px solid var(--line); color:inherit; }
+.card:hover { border-color:#cfc8b8; }
+.card .k { font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.card .t { font-weight:650; margin:6px 0 4px; letter-spacing:-.01em; }
+.card .d { font-size:13.5px; color:var(--muted); line-height:1.5; }
+.note { font-size:13px; color:var(--muted); margin:0 0 52px; }
+h2 { font-size:24px; letter-spacing:-.015em; margin:0 0 14px; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:30px 44px; }
+.grid h3 { font-size:15px; margin:0 0 6px; }
+.grid p { margin:0 0 16px; font-size:14.5px; color:#3d443f; }
+pre { background:var(--code); color:#d7dde5; padding:16px 18px; border-radius:10px; overflow-x:auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12.8px; line-height:1.6;
+  margin:0 0 18px; }
+pre code { color:inherit; }
+code { background:#f3efe6; padding:1.5px 5px; border-radius:4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.9em; }
+table { width:100%; border-collapse:collapse; margin:0 0 26px; font-size:14.5px; }
+th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+section { margin-bottom:56px; }
+footer { margin-top:20px; padding-top:18px; border-top:1px solid var(--line);
+  color:var(--muted); font-size:13px; }
+@media (max-width:760px) {
+  h1 { font-size:31px; }
+  .cards, .grid { grid-template-columns:1fr; }
+  .topbar nav a { margin-left:12px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="topbar">
+  <div class="brand">IFS <span>Lens</span></div>
+  <nav>
+    <a href="./codelab.html">Codelab</a>
+    <a href="./demo/qemu-aarch64-report.html">Clean report</a>
+    <a href="./demo/broken-report.html">Broken report</a>
+    <a href="https://github.com/wlgh9291-cmd/ifslens">GitHub</a>
+  </nav>
+</header>
+
+<main>
+
+<section>
+  <h1>Catch QNX 8.0 image mistakes at the desk, not on the board.</h1>
+  <p class="lede">IFS Lens reads an <code>mkifs</code> build file the way mkifs reads it, then reports the
+  mistakes that otherwise reach you as an unhelpful build error, a build that “succeeds” with attributes
+  that were silently ignored, or a board that stops half way through boot with no console output.
+  Plain Python 3.9+, no dependencies, no license key, no QNX target.</p>
+
+  <pre class="term"><span class="p">$</span> ifslens lint examples/broken.build
+
+IFS Lens 0.1.0 — QNX 8.0 build file analysis
+
+examples/broken.build  <span class="e">13 error(s), 4 warning(s), 1 note(s)</span>
+  <span class="e">x</span>     6:2  BOOT007  multiboot.boot does not support aarch64le (only x86_64)
+               6 | [virtual=aarch64le,multiboot] .boot = {
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           <span class="arrow">→</span> Pick a bootfile that matches the target, for example elf.boot.
+  <span class="e">x</span>     7:1  BOOT003  The first bootfile executable is 'procnto-smp-instr', not startup-*
+           <span class="arrow">→</span> The first executable must be the startup program for the board.
+  <span class="e">x</span>    13:43  SCR001  Boot scripts do not support pipes
+           <span class="arrow">→</span> mkifs tokenizes the script and procnto runs it without a shell.
+  <span class="e">x</span>    22:1  BLD002  3 separate attribute groups on one entry: mkifs only applies
+                       the first bracket, so the rest are read as part of the file name
+           <span class="arrow">→</span> Combine them into one group: [uid=0 gid=0 perms=0644] file
+  <span class="dim">...</span>
+total: 1 file(s), <span class="e">13 error(s)</span>, <span class="w">4 warning(s)</span>, 1 note(s)</pre>
+
+  <div class="cards">
+    <a class="card" href="./codelab.html">
+      <div class="k">15 minutes</div>
+      <div class="t">The codelab</div>
+      <div class="d">Take a build file that “looks fine” to one that passes every check, then put the check in CI.</div>
+    </a>
+    <a class="card" href="./demo/broken-report.html">
+      <div class="k">Generated report</div>
+      <div class="t">13 errors, as a picture</div>
+      <div class="d">Boot chain, budget bar and a proportional entry map for the deliberately broken example.</div>
+    </a>
+    <a class="card" href="./demo/qemu-aarch64-report.html">
+      <div class="k">Generated report</div>
+      <div class="t">A clean QEMU aarch64 image</div>
+      <div class="d">3.56 MiB in 12 entries, with the remaining headroom against <code>image=0x400000,8m%4k</code>.</div>
+    </a>
+  </div>
+  <p class="note">Both reports are single self-contained HTML files written by <code>ifslens map</code>
+  from the files in <code>examples/</code>. No JavaScript, no network, no data sent anywhere.</p>
+</section>
+
+<section>
+  <h2>What it catches</h2>
+  <table>
+    <tr><th>Area</th><th>Examples</th></tr>
+    <tr><td><strong>Boot section</strong></td><td>first bootfile executable is not <code>startup-*</code>; <code>procnto</code> missing or not last; <code>multiboot.boot</code> on an <code>aarch64le</code> target; two <code>virtual=</code> entries</td></tr>
+    <tr><td><strong>Boot script</strong></td><td>pipes, redirection, <code>if</code>/<code>for</code>, <code>$(...)</code>, wildcards; a command that is not in the image and not on a mounted filesystem</td></tr>
+    <tr><td><strong>Image layout</strong></td><td>an image that cannot fit before <code>-end_addr</code> or <code>maxsize</code>; <code>-end</code> and <code>maxsize</code> at once; a large image at the 4 MB default base</td></tr>
+    <tr><td><strong>Ownership and types</strong></td><td><code>[uid=root]</code> where mkifs wants a number; <code>perms=0o755</code>; <code>type=link</code> with no source; malformed <code>mtime</code></td></tr>
+    <tr><td><strong>Structure</strong></td><td>a second attribute group silently folded into a file name; <code>[perm=0644]</code> typos with a suggestion; duplicate target paths</td></tr>
+  </table>
+  <p style="font-size:14.5px;color:#3d443f;margin:0">Every rule cites the QNX SDP 8.0 documentation section it enforces:
+  <a href="https://github.com/wlgh9291-cmd/ifslens/blob/main/docs/rules.md">docs/rules.md</a>, and
+  <code>ifslens explain BOOT003</code> in the terminal.</p>
+</section>
+
+<section>
+  <h2>Run it</h2>
+<pre><code>git clone https://github.com/wlgh9291-cmd/ifslens
+cd ifslens
+python3 -m pip install -e .
+
+ifslens lint images/                                   # a file, a directory or a glob
+ifslens lint images/ --format sarif --output out.sarif  # for a pull request
+ifslens map  images/qemu-aarch64.build --out report.html
+ifslens explain SCR001
+ifslens lsp                                             # in any editor</code></pre>
+  <div class="grid">
+    <div>
+      <h3>In the editor</h3>
+      <p><code>ifslens lsp</code> is a language server over stdio: diagnostics as you type, hover
+      documentation for every mkifs attribute, and completion for attributes, bootfiles and CPU names.
+      Setup for VS Code and Neovim is in <a href="https://github.com/wlgh9291-cmd/ifslens/blob/main/docs/editors.md">docs/editors.md</a>.</p>
+    </div>
+    <div>
+      <h3>In CI</h3>
+      <p>The repository is also a GitHub Action. SARIF output goes straight into a code scanning
+      dashboard, so a bad boot order fails the pull request instead of a board bring-up ticket.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>What it is not</h2>
+  <p style="font-size:14.5px;color:#3d443f">It does not replace <code>mkifs</code>: it cannot resolve ELF
+  dependencies (that is <code>autoso</code>'s job) and it does not build an image. Host files are sized from
+  <code>--root</code> (a QNX 8.0 target tree) or <code>--sizes</code>; anything it cannot size is reported as
+  unsized rather than guessed. It reads QNX SDP 8.0 syntax — 7.x files mostly parse, but the bootfile/CPU
+  matrix is 8.0’s.</p>
+</section>
+
+<footer>
+  IFS Lens · MIT licensed ·
+  <a href="https://github.com/wlgh9291-cmd/ifslens">source</a> ·
+  <a href="https://github.com/wlgh9291-cmd/ifslens/blob/main/docs/design.md">design notes</a><br>
+  QNX is a trademark of BlackBerry Limited; this project is not affiliated with or endorsed by BlackBerry or QNX.
+</footer>
+
+</main>
+</div>
+</body>
+</html>
