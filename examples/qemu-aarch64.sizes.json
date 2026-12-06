@@ -1,0 +1,15 @@
+{
+  "_comment": "Sample sizes for the demo image. These are representative aarch64le QNX SDP 8.0 file sizes, not measurements from this host. On a machine with QNX SDP installed, pass --root $QNX_TARGET instead.",
+  "startup-qemu-aarch64le": 41216,
+  "procnto-smp-instr": 712704,
+  "ldqnx-64.so.2": 786432,
+  "libc.so": 925696,
+  "libm.so": 258048,
+  "devc-ser8250": 61440,
+  "esh": 184320,
+  "ls": 40960,
+  "pidin": 61440,
+  "ksh": 704512,
+  "/proc/boot/.boot": 168,
+  "/proc/boot/.script": 262
+}

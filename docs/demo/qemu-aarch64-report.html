@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IFS Lens — qemu-aarch64.build</title>
+<style>
+  :root {
+    --bg:#fbfaf7; --ink:#1f2421; --muted:#6b7280; --line:#e3ded2; --card:#ffffff;
+    --error:#b3261e; --warning:#9a5b00; --info:#205ea6; --accent:#c8322b;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+    line-height:1.55; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1080px; margin:0 auto; padding:40px 22px 72px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .muted { color:var(--muted); }
+  .small { font-size:12.5px; }
+  header.top { display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+    border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:28px; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .mark { width:26px; height:26px; border-radius:6px; background:var(--accent);
+    display:inline-block; position:relative; }
+  .mark:after { content:""; position:absolute; inset:7px; border:2px solid #fff; border-radius:50%; }
+  h1 { font-size:19px; margin:0; letter-spacing:-.01em; }
+  h2 { font-size:20px; margin:0; }
+  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted);
+    margin:0 0 12px; }
+  section.file { margin-bottom:40px; }
+  .file-head { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start;
+    justify-content:space-between; margin-bottom:16px; }
+  .path { font-size:12.5px; margin:2px 0 0; }
+  .counts { display:flex; gap:6px; flex-wrap:wrap; }
+  .pill { font-size:12px; padding:3px 9px; border-radius:999px; border:1px solid var(--line);
+    background:#fff; }
+  .pill.error { color:var(--error); border-color:#eccfcc; }
+  .pill.warning { color:var(--warning); border-color:#ecdfc6; }
+  .pill.info { color:var(--info); border-color:#cfdcec; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:16px 18px; margin-bottom:14px; }
+  .chain { margin:0 0 8px; display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+  .chip { font-family: ui-monospace, Menlo, monospace; font-size:12px; padding:2px 8px;
+    border-radius:6px; background:#f1ede3; border:1px solid var(--line); }
+  .chip.startup { background:#eef4fb; border-color:#cfdcec; color:#1d4f8a; }
+  .chip.kernel { background:#f7eefb; border-color:#e3cfec; color:#6a2b86; }
+  .arrow { color:var(--muted); }
+  .cap-row { margin-bottom:12px; }
+  .cap-bar { height:10px; background:#efeadd; border-radius:6px; overflow:hidden; }
+  .cap-fill { height:100%; border-radius:6px; }
+  .cap-numbers { font-size:13px; margin-top:6px; }
+  .map { width:100%; height:48px; display:block; margin:6px 0 10px; }
+  .legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--muted); }
+  .legend i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-weight:600; color:var(--muted); font-size:11.5px;
+    text-transform:uppercase; letter-spacing:.05em; border-bottom:1px solid var(--line); padding:6px 8px; }
+  td { padding:6px 8px; border-bottom:1px solid #f1ede3; vertical-align:top; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  .finding { border-left:3px solid var(--line); padding:10px 0 10px 14px; margin-bottom:12px; }
+  .finding.error { border-color:var(--error); }
+  .finding.warning { border-color:var(--warning); }
+  .finding.info { border-color:var(--info); }
+  .finding-head { display:flex; align-items:center; gap:10px; font-size:12px; }
+  .badge { font-size:11px; text-transform:uppercase; letter-spacing:.06em; padding:1px 7px;
+    border-radius:4px; color:#fff; }
+  .badge.error { background:var(--error); }
+  .badge.warning { background:var(--warning); }
+  .badge.info { background:var(--info); }
+  .rule { font-family: ui-monospace, Menlo, monospace; color:var(--ink); text-decoration:none;
+    border-bottom:1px dotted var(--muted); }
+  .finding-msg { margin:6px 0 2px; }
+  .hint { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  .clean { color:#2f6f4f; margin:0; }
+  footer { border-top:1px solid var(--line); margin-top:32px; padding-top:14px;
+    font-size:12.5px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="mark"></span><h1>IFS Lens — QNX 8.0 image report</h1></div>
+    <span class="muted small">2026-12-06 10:26 UTC</span>
+  </header>
+  
+      <section class="file">
+        <header class="file-head">
+          <div>
+            <h2 class="mono">qemu-aarch64.build</h2>
+            <p class="muted mono path">examples/qemu-aarch64.build</p>
+          </div>
+          <div class="counts">
+            <span class="pill error">0 errors</span>
+            <span class="pill warning">0 warnings</span>
+            <span class="pill info">0 notes</span>
+          </div>
+        </header>
+
+        <div class="grid">
+          <div class="card">
+            <h3>Boot chain</h3>
+            <p class="chain"><span class="chip startup">startup-qemu-aarch64le</span> <span class="arrow">→</span> <span class="chip kernel">procnto-smp-instr</span></p>
+            <p class="muted small">image=0x400000,8m%4k · base 0x400000</p>
+          </div>
+          <div class="card">
+            <h3>Image budget</h3>
+            
+    <div class="cap-row">
+      <div class="cap-bar"><div class="cap-fill" style="width:44.5%;background:#2f6f9f"></div></div>
+      <div class="cap-numbers"><strong>3.56 MiB</strong> of 8.00 MiB
+        <span class="muted">(44.5%)</span></div>
+    </div>
+            <svg viewBox="0 0 1000 48" preserveAspectRatio="none" class="map" role="img"
+                 aria-label="Estimated image layout">
+              <defs>
+                <pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="6" fill="#efe9dc"/>
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#cfc6b4" stroke-width="2"/>
+                </pattern>
+              </defs>
+              <g><title>/proc/boot/libc.so — 904.0 KiB (24.8%), host file</title><rect x="0.0" y="12" width="247.8" height="24" rx="2" fill="#2f6f9f"/><text x="123.9" y="30" text-anchor="middle" font-size="11" fill="#ffffff" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">libc.so</text></g><g><title>/proc/boot/ldqnx-64.so.2 — 768.0 KiB (21.1%), host file</title><rect x="247.8" y="12" width="210.5" height="24" rx="2" fill="#2f6f9f"/><text x="353.0" y="30" text-anchor="middle" font-size="11" fill="#ffffff" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">ldqnx-64.so.2</text></g><g><title>/proc/boot/procnto-smp-instr — 696.0 KiB (19.1%), host file</title><rect x="458.3" y="12" width="190.8" height="24" rx="2" fill="#2f6f9f"/><text x="553.7" y="30" text-anchor="middle" font-size="11" fill="#ffffff" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">procnto-smp-inst</text></g><g><title>/proc/boot/sh — 688.0 KiB (18.9%), host file</title><rect x="649.1" y="12" width="188.6" height="24" rx="2" fill="#2f6f9f"/><text x="743.3" y="30" text-anchor="middle" font-size="11" fill="#ffffff" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">sh</text></g><g><title>/proc/boot/libm.so — 252.0 KiB (6.9%), host file</title><rect x="837.6" y="12" width="69.1" height="24" rx="2" fill="#2f6f9f"/><text x="872.2" y="30" text-anchor="middle" font-size="11" fill="#ffffff" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">libm.so</text></g><g><title>/proc/boot/esh — 180.0 KiB (4.9%), host file</title><rect x="906.7" y="12" width="49.3" height="24" rx="2" fill="#2f6f9f"/><text x="931.4" y="30" text-anchor="middle" font-size="11" fill="#ffffff" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">esh</text></g><g><title>/proc/boot/devc-ser8250 — 60.0 KiB (1.6%), host file</title><rect x="956.0" y="12" width="16.4" height="24" rx="2" fill="#2f6f9f"/></g><g><title>/proc/boot/pidin — 60.0 KiB (1.6%), host file</title><rect x="972.5" y="12" width="16.4" height="24" rx="2" fill="#2f6f9f"/></g><g><title>/proc/boot/ls — 40.0 KiB (1.1%), host file</title><rect x="988.9" y="12" width="11.0" height="24" rx="2" fill="#2f6f9f"/></g><g><title>/proc/boot/.script — 224 B (0.0%), inline file</title><rect x="999.9" y="12" width="0.6" height="24" rx="2" fill="#7b5bd6"/></g><g><title>/proc/boot/.boot — 147 B (0.0%), inline file</title><rect x="1000.5" y="12" width="0.6" height="24" rx="2" fill="#7b5bd6"/></g>
+            </svg>
+            <div class="legend">
+              <span><i style="background:#7b5bd6"></i>inline file</span><span><i style="background:#2f6f9f"></i>host file</span><span><i style="background:#3f8f5f"></i>link</span><span><i style="background:#b9b3a5"></i>directory</span><span><i style="background:#cfc6b4"></i>unsized</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Entries (12)</h3>
+          <table><thead><tr><th>Target path</th><th>Source</th><th class='num'>Size</th><th>Kind</th><th class='num'>Line</th></tr></thead><tbody><tr><td class='mono'>/proc/boot/.boot</td><td class='mono muted'>&lt;inline&gt;</td><td class='num'>147 B</td><td>inline file</td><td class='num muted'>10</td></tr><tr><td class='mono'>/proc/boot/.script</td><td class='mono muted'>&lt;inline&gt;</td><td class='num'>224 B</td><td>inline file</td><td class='num muted'>17</td></tr><tr><td class='mono'>/proc/boot/ldqnx-64.so.2</td><td class='mono muted'>ldqnx-64.so.2</td><td class='num'>768.0 KiB</td><td>host file</td><td class='num muted'>27</td></tr><tr><td class='mono'>/proc/boot/libc.so</td><td class='mono muted'>libc.so</td><td class='num'>904.0 KiB</td><td>host file</td><td class='num muted'>28</td></tr><tr><td class='mono'>/proc/boot/libm.so</td><td class='mono muted'>libm.so</td><td class='num'>252.0 KiB</td><td>host file</td><td class='num muted'>29</td></tr><tr><td class='mono'>/proc/boot/procnto-smp-instr</td><td class='mono muted'>procnto-smp-instr</td><td class='num'>696.0 KiB</td><td>host file</td><td class='num muted'>30</td></tr><tr><td class='mono'>/proc/boot/devc-ser8250</td><td class='mono muted'>devc-ser8250</td><td class='num'>60.0 KiB</td><td>host file</td><td class='num muted'>31</td></tr><tr><td class='mono'>/proc/boot/esh</td><td class='mono muted'>esh</td><td class='num'>180.0 KiB</td><td>host file</td><td class='num muted'>32</td></tr><tr><td class='mono'>/proc/boot/ls</td><td class='mono muted'>ls</td><td class='num'>40.0 KiB</td><td>host file</td><td class='num muted'>33</td></tr><tr><td class='mono'>/proc/boot/pidin</td><td class='mono muted'>pidin</td><td class='num'>60.0 KiB</td><td>host file</td><td class='num muted'>34</td></tr><tr><td class='mono'>/proc/boot/sh</td><td class='mono muted'>ksh</td><td class='num'>688.0 KiB</td><td>host file</td><td class='num muted'>35</td></tr><tr><td class='mono'>/usr/lib/ldqnx-64.so.2</td><td class='mono muted'>ldqnx-64.so.2</td><td class='num'>0 B</td><td>link</td><td class='num muted'>37</td></tr></tbody></table>
+        </div>
+
+        <div class="card">
+          <h3>Findings (0)</h3>
+          <p class="clean">No findings. This build file passes every IFS Lens rule.</p>
+        </div>
+      </section>
+  <footer>
+    Generated by IFS Lens 0.1.0 · static analysis of mkifs build files ·
+    attribute semantics from the QNX SDP 8.0 documentation.
+  </footer>
+</div>
+</body>
+</html>

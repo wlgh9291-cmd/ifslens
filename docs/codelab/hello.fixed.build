@@ -1,0 +1,18 @@
+# hello.build — the finished file from docs/codelab.md
+# This is what the build file looks like after every step is applied.
+
+[image=0x400000,8m]
+
+[virtual=aarch64le,elf] .boot = {
+    startup-qemu-aarch64le -v
+    procnto-smp-instr
+}
+
+[+script] .script = {
+    devc-ser8250 -e -b115200 -c8000000^2,0 &
+    reopen /dev/ser1
+    display_msg "hello from QNX"
+}
+
+[uid=0 gid=0 perms=0755] devc-ser8250
+[uid=0 gid=0 perms=0755] startup-qemu-aarch64le

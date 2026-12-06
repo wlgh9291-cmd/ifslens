@@ -1,0 +1,56 @@
+name: IFS Lens
+description: Static analysis for QNX SDP 8.0 mkifs build files — fails CI on errors and can emit SARIF for code scanning
+author: IFS Lens contributors
+branding:
+  icon: CPU
+  color: red
+
+inputs:
+  paths:
+    description: Build files, directories, or globs to analyze
+    required: false
+    default: .
+  format:
+    description: text, json, or sarif
+    required: false
+    default: text
+  output:
+    description: Write the report to this path (for sarif, upload it afterwards)
+    required: false
+    default: ""
+  root:
+    description: QNX_TARGET-like tree used to size host files
+    required: false
+    default: ""
+  sizes:
+    description: JSON map of target path to byte size
+    required: false
+    default: ""
+  strict:
+    description: Fail the job on warnings as well as errors
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Install IFS Lens
+      shell: bash
+      run: python3 -m pip install --quiet "$GITHUB_ACTION_PATH"
+    - name: Lint build files
+      shell: bash
+      env:
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_OUTPUT: ${{ inputs.output }}
+        INPUT_ROOT: ${{ inputs.root }}
+        INPUT_SIZES: ${{ inputs.sizes }}
+        INPUT_STRICT: ${{ inputs.strict }}
+      run: |
+        set -euo pipefail
+        args=(lint "$INPUT_PATHS" --format "$INPUT_FORMAT")
+        if [ -n "$INPUT_OUTPUT" ]; then args+=(--output "$INPUT_OUTPUT"); fi
+        if [ -n "$INPUT_ROOT" ]; then args+=(--root "$INPUT_ROOT"); fi
+        if [ -n "$INPUT_SIZES" ]; then args+=(--sizes "$INPUT_SIZES"); fi
+        if [ "$INPUT_STRICT" = "true" ]; then args+=(--strict); fi
+        ifslens "${args[@]}"

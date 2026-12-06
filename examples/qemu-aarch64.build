@@ -1,0 +1,37 @@
+# IFS Lens demo image: QNX SDP 8.0 on QEMU's aarch64 virt machine.
+# Build with:
+#   mkifs -v qemu-aarch64.build qemu-aarch64.ifs
+# then:
+#   qemu-system-aarch64 -M virt -cpu cortex-a57 -m 1G -kernel qemu-aarch64.ifs \
+#       -serial stdio -display none
+
+[image=0x400000,8m%4k]
+
+[virtual=aarch64le,elf] .boot = {
+    startup-qemu-aarch64le -v
+    PATH=/proc/boot:/bin:/usr/bin:/sbin:/usr/sbin
+    LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib
+    procnto-smp-instr
+}
+
+[+script] .script = {
+    procmgr_symlink ../../proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+    display_msg "IFS Lens demo image"
+    devc-ser8250 -e -b115200 -c8000000^2,0 &
+    reopen /dev/ser1
+    waitfor /dev/ser1 2.0
+    [+session] esh &
+}
+
+# Runtime files
+[uid=0 gid=0 perms=0755] ldqnx-64.so.2
+[uid=0 gid=0 perms=0755] libc.so
+[uid=0 gid=0 perms=0755] libm.so
+[uid=0 gid=0 perms=0755] procnto-smp-instr
+[uid=0 gid=0 perms=0755] devc-ser8250
+[uid=0 gid=0 perms=0755] esh
+[uid=0 gid=0 perms=0755] ls
+[uid=0 gid=0 perms=0755] pidin
+[uid=0 gid=0 perms=0755] sh=ksh
+
+[type=link] /usr/lib/ldqnx-64.so.2=ldqnx-64.so.2

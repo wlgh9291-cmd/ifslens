@@ -1,0 +1,26 @@
+# Deliberately broken: every mistake IFS Lens reports is used here once.
+# This file is a test fixture and a demo; do not ship it.
+
+[image=0x400000-0x600000,2m%3]
+
+[virtual=aarch64le,multiboot] .boot = {
+    procnto-smp-instr
+    startup-qemu-aarch64le
+}
+
+[+script] .script = {
+    devc-ser8250 -b115200 &
+    if [ -x /bin/ls ]; then ls /proc/boot | wc -l; fi
+    reopen /dev/ser1
+    myapp --watch * &
+}
+
+[+script] .second = {
+    display_msg "merged into .script anyway"
+}
+
+[uid=0] [gid=0] [perm=0644] etc/shadow = etc/shadow
+[type=link] libc.so
+libc.so
+libc.so
+[uid=root perms=0o755] bin/app

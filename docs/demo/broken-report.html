@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IFS Lens — broken.build</title>
+<style>
+  :root {
+    --bg:#fbfaf7; --ink:#1f2421; --muted:#6b7280; --line:#e3ded2; --card:#ffffff;
+    --error:#b3261e; --warning:#9a5b00; --info:#205ea6; --accent:#c8322b;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+    line-height:1.55; -webkit-font-smoothing:antialiased; }
+  .wrap { max-width:1080px; margin:0 auto; padding:40px 22px 72px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .muted { color:var(--muted); }
+  .small { font-size:12.5px; }
+  header.top { display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+    border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:28px; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .mark { width:26px; height:26px; border-radius:6px; background:var(--accent);
+    display:inline-block; position:relative; }
+  .mark:after { content:""; position:absolute; inset:7px; border:2px solid #fff; border-radius:50%; }
+  h1 { font-size:19px; margin:0; letter-spacing:-.01em; }
+  h2 { font-size:20px; margin:0; }
+  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted);
+    margin:0 0 12px; }
+  section.file { margin-bottom:40px; }
+  .file-head { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start;
+    justify-content:space-between; margin-bottom:16px; }
+  .path { font-size:12.5px; margin:2px 0 0; }
+  .counts { display:flex; gap:6px; flex-wrap:wrap; }
+  .pill { font-size:12px; padding:3px 9px; border-radius:999px; border:1px solid var(--line);
+    background:#fff; }
+  .pill.error { color:var(--error); border-color:#eccfcc; }
+  .pill.warning { color:var(--warning); border-color:#ecdfc6; }
+  .pill.info { color:var(--info); border-color:#cfdcec; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:16px 18px; margin-bottom:14px; }
+  .chain { margin:0 0 8px; display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+  .chip { font-family: ui-monospace, Menlo, monospace; font-size:12px; padding:2px 8px;
+    border-radius:6px; background:#f1ede3; border:1px solid var(--line); }
+  .chip.startup { background:#eef4fb; border-color:#cfdcec; color:#1d4f8a; }
+  .chip.kernel { background:#f7eefb; border-color:#e3cfec; color:#6a2b86; }
+  .arrow { color:var(--muted); }
+  .cap-row { margin-bottom:12px; }
+  .cap-bar { height:10px; background:#efeadd; border-radius:6px; overflow:hidden; }
+  .cap-fill { height:100%; border-radius:6px; }
+  .cap-numbers { font-size:13px; margin-top:6px; }
+  .map { width:100%; height:48px; display:block; margin:6px 0 10px; }
+  .legend { display:flex; flex-wrap:wrap; gap:12px; font-size:12px; color:var(--muted); }
+  .legend i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-weight:600; color:var(--muted); font-size:11.5px;
+    text-transform:uppercase; letter-spacing:.05em; border-bottom:1px solid var(--line); padding:6px 8px; }
+  td { padding:6px 8px; border-bottom:1px solid #f1ede3; vertical-align:top; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  .finding { border-left:3px solid var(--line); padding:10px 0 10px 14px; margin-bottom:12px; }
+  .finding.error { border-color:var(--error); }
+  .finding.warning { border-color:var(--warning); }
+  .finding.info { border-color:var(--info); }
+  .finding-head { display:flex; align-items:center; gap:10px; font-size:12px; }
+  .badge { font-size:11px; text-transform:uppercase; letter-spacing:.06em; padding:1px 7px;
+    border-radius:4px; color:#fff; }
+  .badge.error { background:var(--error); }
+  .badge.warning { background:var(--warning); }
+  .badge.info { background:var(--info); }
+  .rule { font-family: ui-monospace, Menlo, monospace; color:var(--ink); text-decoration:none;
+    border-bottom:1px dotted var(--muted); }
+  .finding-msg { margin:6px 0 2px; }
+  .hint { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  .clean { color:#2f6f4f; margin:0; }
+  footer { border-top:1px solid var(--line); margin-top:32px; padding-top:14px;
+    font-size:12.5px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="mark"></span><h1>IFS Lens — QNX 8.0 image report</h1></div>
+    <span class="muted small">2026-12-06 10:26 UTC</span>
+  </header>
+  
+      <section class="file">
+        <header class="file-head">
+          <div>
+            <h2 class="mono">broken.build</h2>
+            <p class="muted mono path">examples/broken.build</p>
+          </div>
+          <div class="counts">
+            <span class="pill error">13 errors</span>
+            <span class="pill warning">4 warnings</span>
+            <span class="pill info">1 notes</span>
+          </div>
+        </header>
+
+        <div class="grid">
+          <div class="card">
+            <h3>Boot chain</h3>
+            <p class="chain"><span class="chip kernel">procnto-smp-instr</span> <span class="arrow">→</span> <span class="chip startup">startup-qemu-aarch64le</span></p>
+            <p class="muted small">image=0x400000-0x600000,2m%3 · base 0x400000</p>
+          </div>
+          <div class="card">
+            <h3>Image budget</h3>
+            
+    <div class="cap-row">
+      <div class="cap-bar"><div class="cap-fill" style="width:88.3%;background:#2f6f9f"></div></div>
+      <div class="cap-numbers"><strong>1.77 MiB</strong> of 2.00 MiB
+        <span class="muted">(88.3%)</span></div>
+    </div>
+            <svg viewBox="0 0 1000 48" preserveAspectRatio="none" class="map" role="img"
+                 aria-label="Estimated image layout">
+              <defs>
+                <pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+                  <rect width="6" height="6" fill="#efe9dc"/>
+                  <line x1="0" y1="0" x2="0" y2="6" stroke="#cfc6b4" stroke-width="2"/>
+                </pattern>
+              </defs>
+              <g><title>/proc/boot/libc.so — 904.0 KiB (50.0%), host file</title><rect x="0.0" y="12" width="499.9" height="24" rx="2" fill="#2f6f9f"/><text x="250.0" y="30" text-anchor="middle" font-size="11" fill="#ffffff" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">libc.so</text></g><g><title>/proc/boot/libc.so — 904.0 KiB (50.0%), host file</title><rect x="499.9" y="12" width="499.9" height="24" rx="2" fill="#2f6f9f"/><text x="749.9" y="30" text-anchor="middle" font-size="11" fill="#ffffff" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">libc.so</text></g><g><title>/proc/boot/.script — 125 B (0.0%), inline file</title><rect x="999.9" y="12" width="0.6" height="24" rx="2" fill="#7b5bd6"/></g><g><title>/proc/boot/.boot — 49 B (0.0%), inline file</title><rect x="1000.5" y="12" width="0.6" height="24" rx="2" fill="#7b5bd6"/></g><g><title>/proc/boot/.second — 45 B (0.0%), inline file</title><rect x="1001.1" y="12" width="0.6" height="24" rx="2" fill="#7b5bd6"/></g><rect x="1001.7" y="12" width="2.0" height="24" rx="2" fill="url(#hatch)" stroke="#b8ae9b"/>
+            </svg>
+            <div class="legend">
+              <span><i style="background:#7b5bd6"></i>inline file</span><span><i style="background:#2f6f9f"></i>host file</span><span><i style="background:#3f8f5f"></i>link</span><span><i style="background:#b9b3a5"></i>directory</span><span><i style="background:#cfc6b4"></i>unsized</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Entries (8)</h3>
+          <table><thead><tr><th>Target path</th><th>Source</th><th class='num'>Size</th><th>Kind</th><th class='num'>Line</th></tr></thead><tbody><tr><td class='mono'>/proc/boot/.boot</td><td class='mono muted'>&lt;inline&gt;</td><td class='num'>49 B</td><td>inline file</td><td class='num muted'>6</td></tr><tr><td class='mono'>/proc/boot/.script</td><td class='mono muted'>&lt;inline&gt;</td><td class='num'>125 B</td><td>inline file</td><td class='num muted'>11</td></tr><tr><td class='mono'>/proc/boot/.second</td><td class='mono muted'>&lt;inline&gt;</td><td class='num'>45 B</td><td>inline file</td><td class='num muted'>18</td></tr><tr><td class='mono'>/proc/boot/etc/shadow</td><td class='mono muted'>etc/shadow</td><td class='num'>—</td><td>unsized</td><td class='num muted'>22</td></tr><tr><td class='mono'>/proc/boot/libc.so</td><td class='mono muted'></td><td class='num'>0 B</td><td>link</td><td class='num muted'>23</td></tr><tr><td class='mono'>/proc/boot/libc.so</td><td class='mono muted'>libc.so</td><td class='num'>904.0 KiB</td><td>host file</td><td class='num muted'>24</td></tr><tr><td class='mono'>/proc/boot/libc.so</td><td class='mono muted'>libc.so</td><td class='num'>904.0 KiB</td><td>host file</td><td class='num muted'>25</td></tr><tr><td class='mono'>/proc/boot/bin/app</td><td class='mono muted'>bin/app</td><td class='num'>—</td><td>unsized</td><td class='num muted'>26</td></tr></tbody></table>
+        </div>
+
+        <div class="card">
+          <h3>Findings (18)</h3>
+          
+    <article class="finding warning">
+      <div class="finding-head">
+        <span class="badge warning">warning</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__image" target="_blank" rel="noreferrer">IMG003</a>
+        <span class="muted">line 4</span>
+      </div>
+      <p class="finding-msg">image= sets both an end address and maxsize</p>
+      <p class="hint">Keep one limit so the two cannot disagree.</p>
+    </article>
+    <article class="finding warning">
+      <div class="finding-head">
+        <span class="badge warning">warning</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__image" target="_blank" rel="noreferrer">IMG005</a>
+        <span class="muted">line 4</span>
+      </div>
+      <p class="finding-msg">Image alignment 3 is not a power of two</p>
+      <p class="hint">Use a power of two such as 4, 4096 or 65536.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__virtual" target="_blank" rel="noreferrer">BOOT007</a>
+        <span class="muted">line 6</span>
+      </div>
+      <p class="finding-msg">multiboot.boot does not support aarch64le (only x86_64)</p>
+      <p class="hint">Pick a bootfile that matches the target, for example elf.boot.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.building/topic/buildfiles/nto_bootstrap.html" target="_blank" rel="noreferrer">BOOT003</a>
+        <span class="muted">line 7</span>
+      </div>
+      <p class="finding-msg">The first bootfile executable is &#x27;procnto-smp-instr&#x27;, not startup-*</p>
+      <p class="hint">The first executable must be the startup program for the board, for example startup-qemu-aarch64le.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__virtual" target="_blank" rel="noreferrer">BOOT005</a>
+        <span class="muted">line 8</span>
+      </div>
+      <p class="finding-msg">procnto is followed by &#x27;startup-qemu-aarch64le&#x27; in the bootfile</p>
+      <p class="hint">The last bootfile entry must be procnto; start drivers from the boot script instead.</p>
+    </article>
+    <article class="finding warning">
+      <div class="finding-head">
+        <span class="badge warning">warning</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.building/topic/buildfiles/nto_script.html" target="_blank" rel="noreferrer">SCR002</a>
+        <span class="muted">line 12</span>
+      </div>
+      <p class="finding-msg">&#x27;devc-ser8250&#x27; is not in the image, so this line cannot run</p>
+      <p class="hint">Add the binary to the image, or mount a filesystem that provides it earlier.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.building/topic/buildfiles/nto_script.html" target="_blank" rel="noreferrer">SCR001</a>
+        <span class="muted">line 13</span>
+      </div>
+      <p class="finding-msg">Boot scripts do not support branches or loops</p>
+      <p class="hint">Only straight-line command execution is supported.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.building/topic/buildfiles/nto_script.html" target="_blank" rel="noreferrer">SCR001</a>
+        <span class="muted">line 13</span>
+      </div>
+      <p class="finding-msg">Boot scripts do not support pipes</p>
+      <p class="hint">mkifs tokenizes the script and procnto runs it without a shell: move this work into a program, or run it from a startup script on a filesystem.</p>
+    </article>
+    <article class="finding warning">
+      <div class="finding-head">
+        <span class="badge warning">warning</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.building/topic/buildfiles/nto_script.html" target="_blank" rel="noreferrer">SCR002</a>
+        <span class="muted">line 15</span>
+      </div>
+      <p class="finding-msg">&#x27;myapp&#x27; is not in the image, so this line cannot run</p>
+      <p class="hint">Add the binary to the image, or mount a filesystem that provides it earlier.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.building/topic/buildfiles/nto_script.html" target="_blank" rel="noreferrer">SCR001</a>
+        <span class="muted">line 15</span>
+      </div>
+      <p class="finding-msg">Boot scripts do not support wildcards</p>
+      <p class="hint">mkifs tokenizes the script and procnto runs it without a shell: move this work into a program, or run it from a startup script on a filesystem.</p>
+    </article>
+    <article class="finding info">
+      <div class="finding-head">
+        <span class="badge info">note</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__script" target="_blank" rel="noreferrer">SCR003</a>
+        <span class="muted">line 18</span>
+      </div>
+      <p class="finding-msg">This +script file is merged into the first one, and its name is not used</p>
+      <p class="hint">The image keeps the name of &#x27;.script&#x27;.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__Buildfiles" target="_blank" rel="noreferrer">BLD002</a>
+        <span class="muted">line 22</span>
+      </div>
+      <p class="finding-msg">3 separate attribute groups on one entry: mkifs only applies the first bracket, so the rest are read as part of the file name</p>
+      <p class="hint">Combine them into one group: [uid=0 gid=0 perms=0644] file</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__Attributes" target="_blank" rel="noreferrer">BLD010</a>
+        <span class="muted">line 22</span>
+      </div>
+      <p class="finding-msg">Unknown attribute &#x27;perm&#x27;</p>
+      <p class="hint">Did you mean &#x27;perms&#x27;?</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__type" target="_blank" rel="noreferrer">OWN004</a>
+        <span class="muted">line 23</span>
+      </div>
+      <p class="finding-msg">Link entry &#x27;libc.so&#x27; has no source</p>
+      <p class="hint">Write [type=link] target=source, for example libc.so=libc.so.2.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__dupignore" target="_blank" rel="noreferrer">DUP001</a>
+        <span class="muted">line 24</span>
+      </div>
+      <p class="finding-msg">/proc/boot/libc.so is already defined on line 23</p>
+      <p class="hint">mkifs stops with an error here. Use +dupignore on both entries only if the override is intended.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__dupignore" target="_blank" rel="noreferrer">DUP001</a>
+        <span class="muted">line 25</span>
+      </div>
+      <p class="finding-msg">/proc/boot/libc.so is already defined on line 23</p>
+      <p class="hint">mkifs stops with an error here. Use +dupignore on both entries only if the override is intended.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__uid" target="_blank" rel="noreferrer">OWN002</a>
+        <span class="muted">line 26</span>
+      </div>
+      <p class="finding-msg">uid=root is not numeric</p>
+      <p class="hint">mkifs takes a numeric id or &#x27;*&#x27;; use the number the account has on the target.</p>
+    </article>
+    <article class="finding error">
+      <div class="finding-head">
+        <span class="badge error">error</span>
+        <a class="rule" href="https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkifs.html#mkifs__perms" target="_blank" rel="noreferrer">OWN001</a>
+        <span class="muted">line 26</span>
+      </div>
+      <p class="finding-msg">&#x27;0o755&#x27; is not a valid permission value</p>
+      <p class="hint">Use an octal number such as 0644 or 0755, &#x27;*&#x27;, or a symbolic mode.</p>
+    </article>
+        </div>
+      </section>
+  <footer>
+    Generated by IFS Lens 0.1.0 · static analysis of mkifs build files ·
+    attribute semantics from the QNX SDP 8.0 documentation.
+  </footer>
+</div>
+</body>
+</html>

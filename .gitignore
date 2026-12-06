@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+venv/
+*.html.report.html
+/report-demo.html
+/ifslens.sarif
+/broken.json

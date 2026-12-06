@@ -1,0 +1,19 @@
+# hello.build — the build file used by docs/codelab.md
+# It contains four deliberate mistakes. Fix them one step at a time.
+
+[image=0x400000,8m]
+
+[virtual=aarch64le,multiboot] .boot = {
+    procnto-smp-instr
+    startup-qemu-aarch64le -v
+}
+
+[+script] .script = {
+    devc-ser8250 -e -b115200 -c8000000^2,0 &
+    reopen /dev/ser1
+    ls /proc/boot | wc -l
+    display_msg "hello from QNX"
+}
+
+[uid=0] [gid=0] [perms=0755] devc-ser8250
+[uid=0 gid=0 perms=0755] startup-qemu-aarch64le
